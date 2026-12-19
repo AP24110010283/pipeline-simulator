@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COA Pipeline Simulator · V12</title>
+  <style>
+    :root {
+      --bg-page: #f8f9fa;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f6f8fa;
+      --border-color: #d0d7de;
+      --border-muted: #e2e8f0;
+      --text-main: #1f2328;
+      --text-muted: #656d76;
+      --text-dim: #8c959f;
+      --accent-blue: #0969da;
+      --accent-blue-hover: #0854ad;
+      --accent-blue-bg: #ddf4ff;
+      --accent-blue-border: #b6e3ff;
+      --status-green: #1a7f37;
+      --status-green-bg: #dafbe1;
+      --status-green-border: #aceebb;
+      --status-amber: #9a6700;
+      --status-amber-bg: #fff8c5;
+      --status-amber-border: #f1e05a;
+      --status-red: #cf222e;
+      --status-red-bg: #ffebe9;
+      --status-red-border: #ffc1ba;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px 28px 40px;
+    }
+
+    /* Header */
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-color);
+      flex-wrap: wrap;
+    }
+    .header-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .header-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .pill {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 650;
+      margin: 2px 0 0;
+      letter-spacing: -0.4px;
+      color: var(--text-main);
+    }
+    .highlight-title {
+      color: var(--accent-blue);
+    }
+    .sub {
+      color: var(--text-muted);
+      margin: 0;
+      font-size: 13px;
+    }
+    .header-status {
+      display: flex;
+      align-items: center;
+    }
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+    .status-indicator-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-green);
+    }
+
+    /* Main Grid Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 20px;
+      margin-top: 20px;
+      align-items: start;
+    }
+    .left {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 20px;
+    }
+    .right {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      min-width: 0;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    h2 {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      margin: 0;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .sub-section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 16px 0 8px;
+    }
+    .sub-section-title h3 {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin: 0;
+      color: var(--text-main);
+    }
+    .muted {
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 0 0 10px;
+    }
+
+    /* Form Controls */
+    .field-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+    .preset-section {
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-muted);
+    }
+    .preset-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .btn {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: #eaeef2;
+      border-color: #bbc0c4;
+    }
+    .btn.primary {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+      font-weight: 600;
+    }
+    .btn.primary:hover {
+      background: var(--accent-blue-hover);
+      border-color: var(--accent-blue-hover);
+    }
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 4px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .editor {
+      width: 100%;
+      height: 240px;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font: 12px/1.65 var(--font-mono);
+      resize: vertical;
+      tab-size: 2;
+    }
+    .editor:focus, .select:focus, .btn:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: -1px;
+      border-color: var(--accent-blue);
+    }
+    .config-group {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-muted);
+    }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 12.5px;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check input {
+      accent-color: var(--accent-blue);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      margin: 0;
+    }
+    .select {
+      width: 100%;
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      margin: 4px 0 10px;
+    }
+
+    /* Status Notifications */
+    .status-box {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      margin: 8px 0 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-muted);
+      color: var(--text-muted);
+    }
+    .status-warning {
+      background: var(--status-amber-bg);
+      border-color: var(--status-amber-border);
+      color: var(--status-amber);
+      font-weight: 500;
+    }
+    .status-info {
+      background: var(--accent-blue-bg);
+      border-color: var(--accent-blue-border);
+      color: var(--accent-blue);
+    }
+    .status-error {
+      background: var(--status-red-bg);
+      border-color: var(--status-red-border);
+      color: var(--status-red);
+      font-weight: 500;
+    }
+
+    /* Summary Stats Bar */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .stat {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+    .stat .n {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+    .stat .k {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Clock Stepping Controls */
+    .step-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .cycle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    .cycle-pill strong {
+      color: var(--accent-blue);
+      font-size: 13px;
+    }
+    .range {
+      width: 100%;
+      accent-color: var(--accent-blue);
+      height: 6px;
+      cursor: pointer;
+      margin: 4px 0 14px;
+    }
+
+    /* Pipeline Stages */
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stage {
+      min-width: 0;
+      border-radius: 6px;
+      padding: 10px;
+      min-height: 94px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .stage-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .stage-tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .stage-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .stage-status {
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .badge-active { background: var(--accent-blue-bg); color: var(--accent-blue); }
+    .badge-stall { background: var(--status-amber-bg); color: var(--status-amber); }
+    .badge-flush { background: var(--status-red-bg); color: var(--status-red); }
+    .badge-commit { background: var(--status-green-bg); color: var(--status-green); }
+    .badge-empty { background: var(--bg-subtle); color: var(--text-dim); }
+
+    .stage.stage-active {
+      border-color: var(--accent-blue);
+      background: #fcfdfe;
+    }
+    .stage.stage-stall {
+      border-color: var(--status-amber);
+      background: #fffefb;
+    }
+    .stage.stage-flush {
+      border-color: var(--status-red);
+      background: #fffbfb;
+    }
+    .stage.stage-commit {
+      border-color: var(--status-green);
+      background: #fafffb;
+    }
+    .stage.stage-empty {
+      opacity: 0.78;
+    }
+
+    .ins {
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
+
+    /* Cycle Events */
+    .event {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .eventline {
+      padding: 2px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .event-bullet {
+      font-weight: bold;
+      font-size: 11px;
+    }
+    .eventline.hazard { color: var(--status-amber); }
+    .eventline.forward { color: var(--status-green); }
+    .event.error {
+      background: var(--status-red-bg) !important;
+      border-color: var(--status-red-border) !important;
+      color: var(--status-red) !important;
+      font-weight: 500;
+    }
+
+    /* Datapath Schematic */
+    .datapathViewport {
+      overflow: auto;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 10px;
+    }
+    .datapathSvg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 720px;
+    }
+    .dpbox {
+      fill: #ffffff;
+      stroke: var(--border-color);
+      stroke-width: 1.5;
+    }
+    .dpbox.active {
+      fill: var(--accent-blue-bg);
+      stroke: var(--accent-blue);
+      stroke-width: 2;
+    }
+    .dpbox.alu { stroke: #7c3aed; fill: #f5f3ff; }
+    .dpbox.memory { stroke: var(--status-green); fill: var(--status-green-bg); }
+    .dpbox.branch { stroke: var(--status-amber); fill: var(--status-amber-bg); }
+    .dpbox.danger { stroke: var(--status-red); fill: var(--status-red-bg); }
+    .dptext {
+      font: 600 13px var(--font-sans);
+      fill: var(--text-main);
+    }
+    .dpsub {
+      font: 11px var(--font-mono);
+      fill: var(--text-muted);
+    }
+    .dpwire {
+      fill: none;
+      stroke: #cbd5e1;
+      stroke-width: 2;
+      marker-end: url(#arrow);
+    }
+    .dpwire.hot {
+      stroke: var(--accent-blue);
+      stroke-width: 2.5;
+      marker-end: url(#arrowHot);
+    }
+    .dpwire.forward {
+      stroke: var(--status-green);
+      stroke-width: 2.5;
+      stroke-dasharray: 6 4;
+      marker-end: url(#arrowForward);
+    }
+    .dpwire.alu {
+      stroke: #7c3aed;
+      stroke-width: 2.5;
+      marker-end: url(#arrowAlu);
+    }
+    .dpwire.memory {
+      stroke: var(--status-green);
+      stroke-width: 2.5;
+      marker-end: url(#arrowMem);
+    }
+    .dpwire.branch {
+      stroke: var(--status-amber);
+      stroke-width: 2.5;
+      marker-end: url(#arrowBranch);
+    }
+    .dpwire.danger {
+      stroke: var(--status-red);
+      stroke-width: 2.5;
+      stroke-dasharray: 5 4;
+      marker-end: url(#arrowDanger);
+    }
+
+    .dpchips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dpchip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-weight: 500;
+    }
+    .dpchip.aluchip { border-color: #ddd6fe; color: #6d28d9; background: #f5f3ff; }
+    .dpchip.memchip { border-color: var(--status-green-border); color: var(--status-green); background: var(--status-green-bg); }
+    .dpchip.branchchip { border-color: var(--status-amber-border); color: var(--status-amber); background: var(--status-amber-bg); }
+    .dpchip.hazardchip { border-color: var(--status-red-border); color: var(--status-red); background: var(--status-red-bg); }
+    .dpdemo {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .dpbutton {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      color: var(--text-main);
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 11.5px;
+    }
+    .dpbutton:hover { background: #eaeef2; border-color: #bbc0c4; }
+    .dplegend {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      margin: 10px 0 6px;
+      color: var(--text-muted);
+    }
+    .legend-swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .swatch-active { background: var(--accent-blue); }
+    .swatch-forward { background: var(--status-green); }
+    .swatch-alu { background: #7c3aed; }
+    .swatch-mem { background: var(--status-green); }
+    .swatch-branch { background: var(--status-amber); }
+    .swatch-hazard { background: var(--status-red); }
+
+    .dpnote {
+      margin-top: 10px;
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-muted);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    .dpnote strong { color: var(--text-main); }
+
+    /* Pipeline Inter-Stage Registers */
+    .dpregisters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .dpreg {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font: 11.5px var(--font-mono);
+      overflow: hidden;
+    }
+    .dpreg small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .dpreg b {
+      color: var(--accent-blue);
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Instruction Timeline Table */
+    .scroll {
+      overflow: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: #ffffff;
+      max-height: 380px;
+    }
+    .timeline {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 11.5px;
+    }
+    .timeline th, .timeline td {
+      border-bottom: 1px solid var(--border-muted);
+      border-right: 1px solid var(--border-muted);
+      padding: 6px 10px;
+      text-align: center;
+      min-width: 44px;
+    }
+    .timeline th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .timeline th:first-child, .timeline td:first-child {
+      position: sticky;
+      left: 0;
+      text-align: left;
+      min-width: 200px;
+      max-width: 280px;
+      background: #ffffff;
+      z-index: 2;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+    .timeline th:first-child {
+      background: var(--bg-subtle);
+      z-index: 3;
+    }
+    .timeline tr.active-row td:first-child {
+      background: var(--accent-blue-bg);
+      border-left: 3px solid var(--accent-blue);
+    }
+    .timeline td.cell {
+      font-weight: 600;
+      font-size: 11px;
+      border-radius: 2px;
+    }
+    .timeline td.if, .if { background: var(--accent-blue-bg); color: var(--accent-blue); }
+    .timeline td.id, .id { background: #f5f3ff; color: #6d28d9; }
+    .timeline td.ex, .ex { background: var(--status-amber-bg); color: var(--status-amber); }
+    .timeline td.mem, .mem { background: var(--status-green-bg); color: var(--status-green); }
+    .timeline td.wb, .wb { background: var(--status-red-bg); color: #bc4c00; }
+    .timeline td.active-col, .timeline th.active-col-th {
+      background-color: #f0f7ff !important;
+      box-shadow: inset 0 0 0 1.5px var(--accent-blue);
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Architectural State: Registers and Memory */
+    .twocol {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .reggrid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .register {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 12px var(--font-mono);
+      color: var(--text-muted);
+    }
+    .register b {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+    .register.reg-modified {
+      background: var(--status-green-bg);
+      border-color: var(--status-green-border);
+    }
+    .register.reg-modified b {
+      color: var(--status-green);
+    }
+    #memory {
+      font: 12px var(--font-mono);
+      color: var(--text-main);
+      line-height: 1.8;
+      min-height: 48px;
+    }
+    .memgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 7px;
+    }
+    .memitem {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font: 12px var(--font-mono);
+      color: var(--text-muted);
+    }
+    .memitem b {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+    .memitem.mem-modified {
+      background: var(--status-green-bg);
+      border-color: var(--status-green-border);
+    }
+    .memitem.mem-modified b {
+      color: var(--status-green);
+    }
+
+    /* Branch Prediction Trace Table */
+    .tracewrap {
+      overflow: auto;
+      max-height: 300px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .trace {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .trace th, .trace td {
+      text-align: left;
+      border-bottom: 1px solid var(--border-muted);
+      padding: 7px 10px;
+    }
+    .trace th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .trace td code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-main);
+    }
+    .trace td.good { color: var(--status-green); font-weight: 600; }
+    .trace td.bad { color: var(--status-red); font-weight: 600; }
+    .tracecount-badge {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    /* Comparison Table */
+    .comparison {
+      overflow: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .comparetable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .comparetable th, .comparetable td {
+      text-align: left;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-muted);
+    }
+    .comparetable th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .comparetable tr.highlight-row td {
+      background: #f0f7ff;
+    }
+    .comparetable td strong {
+      color: var(--accent-blue);
+    }
+
+    /* Non-pipelined Baseline Grid */
+    .basegrid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .basegrid > div {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .basegrid strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent-blue);
+      letter-spacing: -0.4px;
+    }
+    .basegrid small {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Footer */
+    .footer {
+      color: var(--text-muted);
+      font-size: 12px;
+      text-align: center;
+      margin: 28px 0 10px;
+    }
+
+    /* Responsive Queries */
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      .left { position: static; }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .twocol { grid-template-columns: 1fr; }
+      .stages { grid-template-columns: repeat(2, 1fr); }
+      .basegrid { grid-template-columns: repeat(2, 1fr); }
+      .reggrid { grid-template-columns: repeat(2, 1fr); }
+      .wrap { padding: 16px; }
+      h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="header-content">
+        <div class="header-badge-row">
+          <span class="eyebrow">CSE 305 · COMPUTER ORGANIZATION &amp; ARCHITECTURE</span>
+          <span class="pill">V12 · Classical 5-Stage RISC Model</span>
+        </div>
+        <h1>COA Pipeline <span class="highlight-title">Simulator</span></h1>
+        <p class="sub">Five-stage in-order instruction pipeline (IF · ID · EX · MEM · WB) with hazard detection and forwarding</p>
+      </div>
+      <div class="header-status">
+        <div class="status-indicator">
+          <span class="status-indicator-dot"></span>
+          <span id="headerStatusText">Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- Left Column: Source & CPU Controls -->
+      <aside class="left">
+        <section class="panel" aria-label="Program and CPU configuration">
+          <div class="panel-header">
+            <h2>Assembly Program</h2>
+          </div>
+          <p class="muted">8 registers (R0 is constant 0), 64 word memory cells. Word-indexed addressing.</p>
+
+          <div class="preset-section">
+            <span class="field-label">Quick Load Examples</span>
+            <div class="preset-buttons">
+              <button type="button" class="btn btn-xs" data-demo="alu" title="ALU arithmetic and forwarding paths">ALU</button>
+              <button type="button" class="btn btn-xs" data-demo="load" title="Load-use hazard requiring stall">Load-Use</button>
+              <button type="button" class="btn btn-xs" data-demo="store" title="Memory store and read-back">Store</button>
+              <button type="button" class="btn btn-xs" data-demo="branch" title="Taken branch with younger stage flushing">Branch</button>
+              <button type="button" class="btn btn-xs" id="alternate" title="Repeated loop: compares 1-bit vs 2-bit predictor">Loop Demo</button>
+            </div>
+          </div>
+
+          <textarea spellcheck="false" class="editor" id="source" aria-label="Assembly source program"></textarea>
+
+          <div class="config-group">
+            <span class="field-label">Processor Settings</span>
+            <label class="check"><input type="checkbox" id="forwarding" checked> Enable data forwarding</label>
+            <label class="check"><input type="checkbox" id="singlePort"> Use shared memory port (structural hazard)</label>
+            
+            <label class="field-label" for="predict" style="margin-top: 8px;">Branch Predictor</label>
+            <select class="select" id="predict">
+              <option value="not-taken">Static: predict not taken</option>
+              <option value="one-bit">Dynamic: 1-bit predictor</option>
+              <option value="two-bit">Dynamic: 2-bit saturating predictor</option>
+            </select>
+
+            <label class="check"><input type="checkbox" id="autoRun" checked> Update results automatically</label>
+            <div class="status-box" id="runStatus" role="status" aria-live="polite">Auto-run is ON. Settings update results immediately.</div>
+          </div>
+
+          <div class="controls">
+            <button class="btn primary" id="run">Run simulation</button>
+            <button class="btn" id="reset">Reset example</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Column: Main Simulator Visualizations -->
+      <div class="right">
+        <!-- Summary Stats Bar -->
+        <section class="stats" aria-label="Simulation summary statistics">
+          <div class="stat"><div class="n" id="cycles">—</div><div class="k">Total cycles</div></div>
+          <div class="stat"><div class="n" id="retired">—</div><div class="k">Instructions retired</div></div>
+          <div class="stat"><div class="n" id="stall">—</div><div class="k">Stall cycles</div></div>
+          <div class="stat"><div class="n" id="fwd">—</div><div class="k">Forwarded operands</div></div>
+          <div class="stat"><div class="n" id="cpi">—</div><div class="k">Final CPI</div></div>
+        </section>
+
+        <!-- Clock Stepping & Pipeline Stages -->
+        <section class="panel" aria-label="Cycle-by-cycle execution">
+          <div class="panel-header">
+            <div>
+              <h2>Clock Cycle Execution</h2>
+              <span class="panel-sub">Inspect pipeline state at each discrete clock transition</span>
+            </div>
+            <div class="cycle-pill">
+              Clock Cycle <strong id="tick">0</strong>
+              <span>·</span>
+              <span id="position">Initial state</span>
+            </div>
+          </div>
+
+          <div class="step-bar">
+            <button class="btn" id="prev" title="Step backward one cycle">← Previous</button>
+            <button class="btn primary" id="next" title="Step forward one cycle">Next cycle →</button>
+            <button class="btn" id="play" title="Auto step through clock cycles">▶ Auto play</button>
+            <button class="btn" id="finish" title="Jump to final retired cycle">Last cycle ⇥</button>
+          </div>
+
+          <input id="seek" class="range" type="range" min="0" max="1" value="0" aria-label="Clock cycle scrubber">
+
+          <div class="sub-section-title">
+            <h3>Pipeline Stages</h3>
+            <span class="panel-sub">IF: Fetch · ID: Decode · EX: Execute · MEM: Memory · WB: Write-back</span>
+          </div>
+          <div class="stages" id="stages"></div>
+
+          <div class="sub-section-title">
+            <h3>Hazards &amp; Forwarding Events</h3>
+          </div>
+          <div class="event" id="events" aria-live="polite">No events.</div>
+        </section>
+
+        <!-- CPU Datapath Schematic -->
+        <section class="panel" aria-label="CPU datapath schematic">
+          <div class="panel-header">
+            <div>
+              <h2>Interactive CPU Datapath</h2>
+              <span class="panel-sub">Stage occupancy and operand routing after clock edge</span>
+            </div>
+            <div class="dpchips" id="dpchips"></div>
+          </div>
+
+          <div class="dpdemo">
+            <button class="dpbutton" data-demo="alu">ALU + forwarding</button>
+            <button class="dpbutton" data-demo="load">LW + load-use stall</button>
+            <button class="dpbutton" data-demo="store">SW memory write</button>
+            <button class="dpbutton" data-demo="branch">Branch + flush</button>
+          </div>
+
+          <div class="datapathViewport">
+            <div id="datapath"></div>
+          </div>
+
+          <div class="dplegend">
+            <span><span class="legend-swatch swatch-active"></span>Active pipeline flow</span>
+            <span><span class="legend-swatch swatch-forward"></span>Bypassed data (Forwarding)</span>
+            <span><span class="legend-swatch swatch-alu"></span>ALU operation</span>
+            <span><span class="legend-swatch swatch-mem"></span>Memory read/write</span>
+            <span><span class="legend-swatch swatch-branch"></span>Branch redirection</span>
+            <span><span class="legend-swatch swatch-hazard"></span>Stall / flush event</span>
+          </div>
+
+          <div class="dpnote" id="dpdetail"></div>
+
+          <div class="sub-section-title">
+            <h3>Pipeline Registers (Inter-Stage Latches)</h3>
+          </div>
+          <div class="dpregisters" id="dpregisters"></div>
+        </section>
+
+        <!-- Instruction Timeline -->
+        <section class="panel" aria-label="Instruction timeline">
+          <div class="panel-header">
+            <div>
+              <h2>Instruction Timeline</h2>
+              <span class="panel-sub">Multi-cycle stage progression grid</span>
+            </div>
+            <div class="legend">
+              <span><i class="dot if"></i> IF</span>
+              <span><i class="dot id"></i> ID</span>
+              <span><i class="dot ex"></i> EX</span>
+              <span><i class="dot mem"></i> MEM</span>
+              <span><i class="dot wb"></i> WB</span>
+            </div>
+          </div>
+          <div class="scroll">
+            <table class="timeline" id="timeline"></table>
+          </div>
+        </section>
+
+        <!-- Architectural State: Registers & Memory -->
+        <div class="twocol">
+          <section class="panel" aria-label="Architectural registers">
+            <div class="panel-header">
+              <h2>Registers</h2>
+              <span class="panel-sub">Cycle state (R0–R7)</span>
+            </div>
+            <p class="muted">Values reflect the <b>selected clock cycle</b>. Green highlight indicates WB commit.</p>
+            <div class="reggrid" id="registers"></div>
+          </section>
+
+          <section class="panel" aria-label="Data memory">
+            <div class="panel-header">
+              <h2>Data Memory</h2>
+              <span class="panel-sub">Non-zero cells (0–63)</span>
+            </div>
+            <p class="muted">Shows memory state after the selected cycle.</p>
+            <div id="memory"></div>
+          </section>
+        </div>
+
+        <!-- Branch Prediction Inspector -->
+        <section class="panel" aria-label="Branch prediction analysis">
+          <div class="panel-header">
+            <div>
+              <h2>Branch Predictions</h2>
+              <span class="panel-sub">Branches resolved through selected clock cycle</span>
+            </div>
+            <span class="tracecount-badge" id="tracecount"></span>
+          </div>
+          <div class="tracewrap" id="trace"></div>
+          <p class="muted" style="margin-top: 10px;">
+            Prediction occurs at fetch (IF); resolution and predictor state updates happen when the branch executes in EX. 2-bit states: 0=Strong NT, 1=Weak NT, 2=Weak T, 3=Strong T.
+          </p>
+        </section>
+
+        <!-- Configuration Comparison -->
+        <section class="panel" aria-label="Configuration comparison">
+          <div class="panel-header">
+            <div>
+              <h2>Compare Configurations</h2>
+              <span class="panel-sub">Runs the same program across four CPU configurations</span>
+            </div>
+          </div>
+          <p class="muted">Evaluates performance differences. Lower cycles and CPI indicate higher throughput for identical retired instructions.</p>
+          <div class="comparison" id="comparison"></div>
+        </section>
+
+        <!-- Non-Pipelined Baseline -->
+        <section class="panel" aria-label="Non-pipelined baseline comparison">
+          <div class="panel-header">
+            <div>
+              <h2>Non-Pipelined Performance Comparison</h2>
+              <span class="panel-sub">Theoretical sequential baseline</span>
+            </div>
+          </div>
+          <div id="baseline" class="baseline" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="footer">
+      COA Pipeline Simulator · Single-issue 5-stage RISC architecture · Educational model for college submission
+    </footer>
+  </main>
+
+  <script type="module">
+    import { simulate, SAMPLE, performanceBaseline } from './engine.mjs';
+
+    const $ = id => document.getElementById(id);
+    let output = null, index = 0, timer = null, appliedConfig = null, appliedSource = null;
+
+    function stop() {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+      $('play').textContent = '▶ Auto play';
+    }
+
+    function setIndex(i) {
+      if (!output) return;
+      index = Math.max(0, Math.min(output.history.length - 1, i));
+      draw();
+    }
+
+    function run() {
+      stop();
+      try {
+        const source = $('source').value, settings = opts();
+        const result = simulate(source, settings);
+        output = result;
+        appliedConfig = settings;
+        appliedSource = source;
+        index = 0;
+        renderComparison();
+        renderBaseline();
+        $('events').classList.remove('error');
+        draw();
+        updateRunStatus();
+      } catch (e) {
+        output = null;
+        appliedConfig = null;
+        appliedSource = null;
+        $('events').textContent = e.message;
+        $('events').classList.add('error');
+        updateRunStatus();
+      }
+    }
+
+    function updateRunStatus() {
+      const status = $('runStatus');
+      const headerStatus = $('headerStatusText');
+      if (!output) {
+        if (status) {
+          status.textContent = 'No valid simulation loaded. Fix program syntax and click Run simulation.';
+          status.className = 'status-box status-error';
+        }
+        if (headerStatus) headerStatus.textContent = 'Error';
+        return;
+      }
+      const pending = appliedSource !== $('source').value || JSON.stringify(appliedConfig) !== JSON.stringify(opts());
+      if (pending) {
+        if (status) {
+          status.textContent = 'Changes pending — click Run simulation to apply. Views below show the last applied run.';
+          status.className = 'status-box status-warning';
+        }
+        if (headerStatus) headerStatus.textContent = 'Changes Pending';
+      } else if ($('autoRun').checked) {
+        if (status) {
+          status.textContent = 'Auto-run is ON. Settings update results immediately.';
+          status.className = 'status-box status-info';
+        }
+        if (headerStatus) headerStatus.textContent = `Simulated · ${output.cycles} Cycles`;
+      } else {
+        if (status) {
+          status.textContent = 'Manual mode — change settings or edit code, then click Run simulation.';
+          status.className = 'status-box status-neutral';
+        }
+        if (headerStatus) headerStatus.textContent = `Simulated · ${output.cycles} Cycles`;
+      }
+    }
+
+    function settingChanged() {
+      if ($('autoRun').checked) run();
+      else updateRunStatus();
+    }
+
+    function opts() {
+      return {
+        forwarding: $('forwarding').checked,
+        singleMemoryPort: $('singlePort').checked,
+        branchPrediction: $('predict').value
+      };
+    }
+
+    function renderBaseline() {
+      const b = performanceBaseline(output);
+      const fmt = n => Number.isFinite(n) ? n.toFixed(2) : '—';
+      $('baseline').innerHTML = `<div class="basegrid">
+        <div><strong>${b.sequentialCycles}</strong><small>Sequential cycles</small></div>
+        <div><strong>${b.pipelinedCycles}</strong><small>Pipelined cycles</small></div>
+        <div><strong>${fmt(b.speedup)}×</strong><small>Modeled speedup</small></div>
+        <div><strong>${b.savedCycles}</strong><small>Cycles saved</small></div>
+      </div>
+      <p class="muted">Formula: speedup = (${b.equivalentRetiredInstructions} retired × 5 cycles) ÷ ${b.pipelinedCycles} pipeline cycles. Assumes standard 5 non-overlapping cycles per instruction in an unpipelined baseline with identical clock periods.</p>`;
+    }
+
+    function renderComparison() {
+      const configurations = [
+        ['Current Selection', appliedConfig],
+        ['Forwarding Disabled', { ...appliedConfig, forwarding: false }],
+        ['Static Predictor (No Fwd)', { forwarding: false, singleMemoryPort: false, branchPrediction: 'not-taken' }],
+        ['Ideal Separate Ports', { forwarding: true, singleMemoryPort: false, branchPrediction: appliedConfig.branchPrediction }]
+      ];
+      $('comparison').innerHTML = '<table class="comparetable"><thead><tr><th>Configuration</th><th>Cycles</th><th>Stalls</th><th>Memory waits</th><th>Branch misses</th><th>CPI</th></tr></thead><tbody>' +
+        configurations.map(([name, settings], i) => {
+          let x = simulate(appliedSource, settings);
+          return `<tr class="${i === 0 ? 'highlight-row' : ''}"><td><strong>${esc(name)}</strong></td><td>${x.cycles}</td><td>${x.stalls}</td><td>${x.structuralStalls}</td><td>${x.mispredictions}</td><td>${x.cpi.toFixed(2)}</td></tr>`;
+        }).join('') + '</tbody></table>';
+    }
+
+    function esc(s) {
+      return String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    }
+
+    function stateLabel(state, mode) {
+      if (mode === 'not-taken') return 'Static NT';
+      if (mode === 'one-bit') return state === 1 ? 'T (1)' : 'NT (0)';
+      return ['Strong NT (0)', 'Weak NT (1)', 'Weak T (2)', 'Strong T (3)'][state] || '?';
+    }
+
+    function renderTrace(cycle) {
+      const rows = output.branchTrace.filter(x => x.cycle <= cycle);
+      const misses = rows.filter(x => !x.correct).length;
+      const total = rows.length;
+      const acc = total > 0 ? (((total - misses) / total) * 100).toFixed(0) + '%' : '—';
+      $('tracecount').textContent = `${total} resolved · ${misses} misses (${acc} accuracy)`;
+      $('trace').innerHTML = rows.length
+        ? '<table class="trace"><thead><tr><th>Cycle</th><th>Branch</th><th>Before</th><th>Predicted</th><th>Actual</th><th>Result</th><th>After</th></tr></thead><tbody>' +
+          rows.map(x => `<tr><td>C${x.cycle}</td><td><code>${esc(x.instruction)}</code></td><td><span class="pill">${stateLabel(x.stateBefore, appliedConfig.branchPrediction)}</span></td><td>${x.predicted ? 'Taken' : 'Not taken'}</td><td>${x.actual ? 'Taken' : 'Not taken'}</td><td class="${x.correct ? 'good' : 'bad'}">${x.correct ? '✓ Correct' : '✗ Miss'}</td><td><span class="pill">${stateLabel(x.stateAfter, appliedConfig.branchPrediction)}</span></td></tr>`).join('') +
+          '</tbody></table>'
+        : '<p class="muted">No conditional branch resolved through cycle ' + cycle + '. Click Next cycle or Last cycle.</p>';
+    }
+
+    function renderDatapath(s) {
+      const stage = s.stages, dp = s.datapath || {}, active = k => Boolean(stage[k]);
+      const safe = t => esc(t ?? '—');
+      const boxes = [
+        ['IF', 25, 60, 'Fetch'],
+        ['IF/ID', 180, 60, 'Decode input'],
+        ['ID', 335, 60, 'Decode'],
+        ['ID/EX', 490, 60, 'Execute input'],
+        ['EX / ALU', 645, 60, 'Execute'],
+        ['EX/MEM', 800, 60, 'Memory input'],
+        ['MEM', 955, 60, 'Memory'],
+        ['MEM/WB', 1110, 60, 'Write-back'],
+        ['WB', 1265, 60, 'Commit']
+      ];
+      const paths = [
+        ['IF', 'IF/ID', 125, 180],
+        ['IF/ID', 'ID', 280, 335],
+        ['ID', 'ID/EX', 435, 490],
+        ['ID/EX', 'EX', 590, 645],
+        ['EX', 'EX/MEM', 745, 800],
+        ['EX/MEM', 'MEM', 900, 955],
+        ['MEM', 'MEM/WB', 1055, 1110],
+        ['MEM/WB', 'WB', 1210, 1265]
+      ];
+      const flowActive = (a, b) => ({
+        IF: active('IF'),
+        'IF/ID': active('ID'),
+        ID: active('ID'),
+        'ID/EX': active('EX'),
+        EX: active('EX'),
+        'EX/MEM': active('MEM'),
+        MEM: active('MEM'),
+        'MEM/WB': active('WB')
+      })[a] || false;
+
+      const op = dp.executed?.operation;
+      const opType = ['ADD', 'SUB', 'AND', 'OR', 'XOR', 'NOR', 'SLT', 'ADDI', 'ANDI', 'ORI', 'SLTI', 'SLL', 'SRL', 'SRA', 'LUI'].includes(op) ? 'alu'
+        : ['LW', 'SW'].includes(op) ? 'memory'
+        : ['BEQ', 'BNE', 'J'].includes(op) ? 'branch' : '';
+
+      const risk = s.hazards.some(h => /hazard|flush|RAW|bubble/i.test(h));
+      const forwards = new Set((dp.executed?.operands || []).map(x => x.from));
+      const curves = [];
+      if (forwards.has('EX/MEM')) {
+        curves.push('<path class="dpwire forward" d="M850 122 V195 H693 V125"/><text class="dpsub" x="712" y="186">EX/MEM bypass</text>');
+      }
+      if (forwards.has('MEM/WB')) {
+        curves.push('<path class="dpwire forward" d="M1160 125 V238 H665 V125"/><text class="dpsub" x="880" y="230">MEM/WB bypass</text>');
+      }
+
+      const nodes = boxes.map(([label, x, y, subtitle], i) => {
+        const k = ['IF', 'ID', 'ID', 'EX', 'EX', 'MEM', 'MEM', 'WB', 'WB'][i];
+        const on = active(k);
+        const flavor = label === 'EX / ALU' ? opType : (label === 'MEM' && dp.memAccess ? 'memory' : '');
+        let text = stage[k]?.ins.text || 'Bubble';
+        if (label === 'EX / ALU' && dp.executed) text = dp.executed.instruction;
+        return `<g><rect class="dpbox ${on ? 'active' : ''} ${flavor}" x="${x}" y="${y}" width="100" height="65" rx="6"/><text class="dptext" x="${x + 9}" y="${y + 21}">${label}</text><text class="dpsub" x="${x + 9}" y="${y + 39}">${subtitle}</text><title>${safe(label)}: ${safe(text)}</title></g>`;
+      }).join('');
+
+      const lines = paths.map(([a, b, x1, x2]) => {
+        let type = flowActive(a, b) ? 'hot' : '';
+        if (a === 'EX' && opType) type = opType;
+        if (a === 'EX/MEM' && dp.memAccess) type = 'memory';
+        return `<path class="dpwire ${type}" d="M${x1} 92 H${x2 - 5}"/>`;
+      }).join('');
+
+      const extra = [];
+      if (opType === 'memory') {
+        extra.push(`<path class="dpwire memory" d="M1005 125 V163 H1090"/><text class="dpsub" x="944" y="181">${op === 'LW' ? 'MEM READ' : 'MEM WRITE'}</text>`);
+      }
+      if (opType === 'branch') {
+        extra.push(`<path class="dpwire branch" d="M695 125 V196 H105 V125"/><text class="dpsub" x="265" y="186">Branch outcome → next PC</text>`);
+      }
+      if (risk) {
+        extra.push(`<text x="1010" y="34" fill="#cf222e" font-size="12" font-weight="700">STALL / FLUSH EVENT</text>`);
+      }
+
+      const ex = dp.executed;
+      const summary = ex
+        ? `${safe(ex.instruction)} | input ${ex.operands.map(o => `${safe(o.register)}=${o.value} (${o.from})`).join(', ') || 'none'}${ex.result !== null ? ` | ALU result ${ex.result}` : ''}${ex.address !== null ? ` | address ${ex.address}` : ''}`
+        : 'No instruction executing in EX during this cycle.';
+
+      $('datapath').innerHTML = `<svg class="datapathSvg" viewBox="0 0 1385 275" role="img" aria-label="Five-stage CPU datapath schematic with highlighted forwarding paths"><defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#cbd5e1"/></marker><marker id="arrowHot" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#0969da"/></marker><marker id="arrowForward" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#1a7f37"/></marker><marker id="arrowAlu" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#7c3aed"/></marker><marker id="arrowMem" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#1a7f37"/></marker><marker id="arrowBranch" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#9a6700"/></marker><marker id="arrowDanger" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#cf222e"/></marker></defs>${lines}${extra.join('')}${curves.join('')}${nodes}<text class="dpsub" x="25" y="32">Clock Cycle: ${s.cycle} · Program Counter (Next Fetch Index): ${s.pc}</text><text class="dpsub" x="25" y="263">Hover a stage for instruction details. Dashed green lines indicate active operand bypasses into EX stage.</text></svg>`;
+
+      $('dpchips').innerHTML = `<span class="dpchip ${opType === 'alu' ? 'aluchip' : opType === 'memory' ? 'memchip' : opType === 'branch' ? 'branchchip' : ''}">${opType ? `EX: ${op} (${opType.toUpperCase()})` : 'EX: idle'}</span><span class="dpchip ${dp.memAccess ? 'memchip' : ''}">MEM: ${dp.memAccess ? dp.memAccess.kind.toUpperCase() : 'idle'}</span><span class="dpchip">Forwarding: ${forwards.size ? Array.from(forwards).join(' + ') : 'none'}</span>${s.hazards.map(h => `<span class="dpchip hazardchip">${safe(h)}</span>`).join('')}`;
+
+      $('dpdetail').innerHTML = `<strong>EX / ALU:</strong> ${summary}<br><strong>MEM:</strong> ${dp.memAccess ? `${safe(dp.memAccess.kind)} M[${dp.memAccess.address}] = ${dp.memAccess.value} (${safe(dp.memAccess.instruction)})` : 'No data memory access'}<br><strong>WB:</strong> ${dp.writeback ? `${safe(dp.writeback.instruction)}${dp.writeback.register ? ` → ${dp.writeback.register}=${dp.writeback.value}` : ''}` : 'No instruction retired this cycle'}`;
+
+      const pairs = [['IF/ID', 'ID'], ['ID/EX', 'EX'], ['EX/MEM', 'MEM'], ['MEM/WB', 'WB']];
+      $('dpregisters').innerHTML = pairs.map(([name, k]) => `<div class="dpreg"><small>${name}</small><b>${stage[k] ? safe(stage[k].ins.text) : 'Bubble'}</b></div>`).join('');
+    }
+
+    function draw() {
+      if (!output) return;
+      let s = output.history[index];
+      renderTrace(s.cycle);
+      renderDatapath(s);
+
+      $('cycles').textContent = output.cycles;
+      $('retired').textContent = output.retired;
+      $('stall').textContent = output.stalls;
+      $('fwd').textContent = output.forwardings;
+      $('cpi').textContent = output.cpi.toFixed(2);
+      $('tick').textContent = s.cycle;
+      $('position').textContent = `Snapshot ${index + 1} of ${output.history.length}`;
+      $('seek').max = output.history.length - 1;
+      $('seek').value = index;
+
+      const stageNames = { IF: 'Fetch', ID: 'Decode', EX: 'Execute', MEM: 'Memory', WB: 'Write-back' };
+      $('stages').innerHTML = ['IF', 'ID', 'EX', 'MEM', 'WB'].map(k => {
+        let statusText = 'Empty', statusType = 'empty', insText = '—';
+        if (s.stages[k]) {
+          insText = esc(s.stages[k].ins.text);
+          if (k === 'ID' && s.hazards.some(h => /ID held|RAW hazard/i.test(h))) {
+            statusText = 'Stalled (RAW)';
+            statusType = 'stall';
+          } else if (k === 'IF' && s.hazards.some(h => /MEM uses the single memory port|IF waits/i.test(h))) {
+            statusText = 'Waiting (Port)';
+            statusType = 'stall';
+          } else if ((k === 'IF' || k === 'ID') && s.hazards.some(h => /younger instructions flushed/i.test(h))) {
+            statusText = 'Flushed';
+            statusType = 'flush';
+          } else if (k === 'WB' && s.datapath?.writeback) {
+            statusText = 'Committed';
+            statusType = 'commit';
+          } else {
+            statusText = 'Active';
+            statusType = 'active';
+          }
+        } else {
+          if (k === 'EX' && s.hazards.some(h => /bubble inserted/i.test(h))) {
+            statusText = 'Stall Bubble';
+            statusType = 'stall';
+            insText = 'Bubble (NOP)';
+          } else if ((k === 'IF' || k === 'ID') && s.hazards.some(h => /younger instructions flushed/i.test(h))) {
+            statusText = 'Flushed';
+            statusType = 'flush';
+            insText = 'Flushed';
+          } else {
+            statusText = 'Empty';
+            statusType = 'empty';
+            insText = '<span style="color:#8c959f">Empty / bubble</span>';
+          }
+        }
+        return `<div class="stage stage-${statusType}">
+          <div class="stage-top">
+            <strong class="stage-tag">${k}</strong>
+            <span class="stage-sub">${stageNames[k]}</span>
+            <span class="stage-status badge-${statusType}">${statusText}</span>
+          </div>
+          <div class="ins">${insText}</div>
+        </div>`;
+      }).join('');
+
+      let ev = [...s.hazards, ...s.transfers];
+      $('events').innerHTML = ev.length
+        ? ev.map(e => `<div class="eventline ${e.includes('→ EX') ? 'forward' : 'hazard'}"><span class="event-bullet">${e.includes('→ EX') ? '⇄' : '⚠'}</span>${esc(e)}</div>`).join('')
+        : '<span style="color:#656d76">No hazards or forwarding events during this clock cycle.</span>';
+
+      const wbReg = s.datapath?.writeback?.register;
+      $('registers').innerHTML = s.regs.map((r, i) => `<div class="register ${wbReg === `R${i}` ? 'reg-modified' : ''}">
+        <span class="reg-label">R${i}${i === 0 ? ' <small style="color:#656d76">(zero)</small>' : ''}</span>
+        <b>${r}</b>
+      </div>`).join('');
+
+      let mem = s.memory.map((v, i) => ({ i, v })).filter(x => x.v !== 0);
+      const memWrite = s.datapath?.memAccess?.kind === 'write' ? s.datapath?.memAccess?.address : null;
+      $('memory').innerHTML = mem.length
+        ? `<div class="memgrid">${mem.map(x => `<div class="memitem ${x.i === memWrite ? 'mem-modified' : ''}"><span class="mem-label">M[${x.i}]</span> = <b>${x.v}</b></div>`).join('')}</div>`
+        : '<span style="color:#656d76">All 64 memory cells are zero.</span>';
+
+      const shown = output.history.slice(1, index + 1);
+      let html = `<thead><tr><th>Instruction</th>${shown.map(h => `<th class="${h.cycle === s.cycle ? 'active-col-th' : ''}">C${h.cycle}</th>`).join('')}</tr></thead><tbody>`;
+      output.program.forEach(p => {
+        let isExecuting = Object.keys(s.stages).some(st => s.stages[st]?.ins.id === p.id);
+        html += `<tr class="${isExecuting ? 'active-row' : ''}"><td title="${esc(p.text)}">${p.id + 1}. ${esc(p.text)}</td>`;
+        for (const h of shown) {
+          let k = Object.keys(h.stages).find(stage => h.stages[stage]?.ins.id === p.id);
+          html += `<td class="${k ? 'cell ' + k.toLowerCase() : ''} ${h.cycle === s.cycle ? 'active-col' : ''}">${k || '·'}</td>`;
+        }
+        html += '</tr>';
+      });
+      $('timeline').innerHTML = html + '</tbody>';
+    }
+
+    $('alternate').onclick = () => {
+      $('source').value = `# Repeated inner loop: T T T N (four rounds)
+# 2-bit predictor remembers Taken after each single Not Taken
+ADDI R2, R0, 4
+ADDI R4, R0, 0
+ADDI R5, R0, 4
+outer: ADDI R1, R0, 0
+inner: ADDI R1, R1, 1
+BNE R1, R2, inner
+ADDI R4, R4, 1
+BNE R4, R5, outer
+ADDI R6, R4, 1`;
+      $('predict').value = 'one-bit';
+      settingChanged();
+    };
+
+    $('run').onclick = run;
+    $('reset').onclick = () => {
+      $('source').value = SAMPLE;
+      $('forwarding').checked = true;
+      settingChanged();
+    };
+
+    $('prev').onclick = () => { stop(); setIndex(index - 1); };
+    $('next').onclick = () => { stop(); setIndex(index + 1); };
+    $('finish').onclick = () => { stop(); if (output) setIndex(output.history.length - 1); };
+    $('seek').oninput = e => { stop(); setIndex(+e.target.value); };
+
+    $('play').onclick = () => {
+      if (timer !== null) {
+        stop();
+        return;
+      }
+      if (!output) return;
+      if (index >= output.history.length - 1) setIndex(0);
+      $('play').textContent = 'Ⅱ Pause';
+      timer = setInterval(() => {
+        if (index >= output.history.length - 1) {
+          stop();
+          return;
+        }
+        setIndex(index + 1);
+      }, 650);
+    };
+
+    $('forwarding').onchange = settingChanged;
+    $('singlePort').onchange = settingChanged;
+    $('predict').onchange = settingChanged;
+    $('autoRun').onchange = () => {
+      if ($('autoRun').checked) settingChanged();
+      else updateRunStatus();
+    };
+    $('source').addEventListener('input', updateRunStatus);
+
+    window.addEventListener('keydown', e => {
+      const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+      if (tag === 'textarea' || tag === 'input' || tag === 'select') return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); $('next').click(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); $('prev').click(); }
+      else if (e.key === ' ') { e.preventDefault(); $('play').click(); }
+      else if (e.key === 'Home') { e.preventDefault(); setIndex(0); }
+      else if (e.key === 'End') { e.preventDefault(); $('finish').click(); }
+    });
+
+    const demos = {
+      alu: `ADDI R1, R0, 4
+ADDI R2, R0, 7
+ADD R3, R1, R2
+SUB R4, R3, R1`,
+      load: `ADDI R1, R0, 12
+SW R1, 0(R0)
+LW R2, 0(R0)
+ADD R3, R2, R1`,
+      store: `ADDI R1, R0, 17
+SW R1, 2(R0)
+LW R3, 2(R0)`,
+      branch: `ADDI R1, R0, 1
+BEQ R1, R1, target
+ADDI R2, R0, 99
+target: ADDI R3, R0, 7`
+    };
+
+    document.querySelectorAll('[data-demo]').forEach(b => {
+      b.onclick = () => {
+        $('source').value = demos[b.dataset.demo];
+        settingChanged();
+      };
+    });
+
+    $('source').value = SAMPLE;
+    run();
+  </script>
+</body>
+</html>
